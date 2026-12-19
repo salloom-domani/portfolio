@@ -1,5 +1,7 @@
 .data/
 .wrangler/
+.cloudflare/
+.secrets*
 .dev.vars*
 .env*
 node_modules/

@@ -56,7 +56,7 @@ export class Lab extends DurableObject {
 }
 
 export default {
-  fetch(request, env) {
+  fetch(request, _env, ctx) {
     const url = new URL(request.url)
     if (url.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(url.hostname)) {
       url.protocol = 'https:'
@@ -64,6 +64,6 @@ export default {
     }
     // Cloudflare serves only our allowlisted static assets before this point.
     // All dynamic requests share one owner, one revision and one transaction log.
-    return env.LAB.getByName('portfolio').fetch(request)
+    return ctx.exports.Lab.getByName('portfolio').fetch(request)
   },
 }

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { once } from 'node:events'
@@ -58,52 +59,57 @@ test('invalid room fields, scripts, duplicate IDs and invalid URLs are rejected'
   }
 })
 
+const cloudflare = process.env.TEST_CLOUDFLARE === '1'
+if (cloudflare) {
+  test('cf Build Output preserves the existing SQLite class and references the owner secret', () => {
+    const config = JSON.parse(
+      readFileSync('.cloudflare/output/v1/workers/default/worker.config.json', 'utf8'),
+    )
+    assert.equal(config.name, 'jev-lab-studio')
+    assert.equal(config.previewUrls, false)
+    assert.deepEqual(config.exports.Lab, { type: 'durable-object', storage: 'sqlite' })
+    assert.deepEqual(config.env.LAB_ADMIN, { type: 'secret' })
+    assert.equal(config.env.ASSETS.type, 'assets')
+  })
+}
+
 test('admin authentication, draft isolation, publishing, persistence, logout', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'studio-test-'))
   const env = { ...process.env, PORT: '0', HOST: '127.0.0.1', ORIGIN: '', DATA_DIR: dir }
-  let server, base
+  let server, base, preview
   async function start() {
-    if (process.env.TEST_CLOUDFLARE === '1') {
+    if (cloudflare) {
+      // Preview the same Build Output that cf deploy consumes, isolated from
+      // the developer's local .dev.vars and persistent Durable Object state.
+      const { default: createPreview } = await import('@astrojs/cloudflare/entrypoints/preview')
+      const root = pathToFileURL(dir + '/')
+      const output = join(dir, '.cloudflare/output')
+      if (!existsSync(output)) cpSync('.cloudflare/output', output, { recursive: true })
       const file = join(dir, 'admin.json')
-      const vars = join(dir, 'test.env')
-      writeFileSync(vars, `LAB_ADMIN='${existsSync(file) ? readFileSync(file, 'utf8') : ''}'`)
-      server = spawn(
-        process.execPath,
-        [
-          'node_modules/wrangler/wrangler-dist/cli.js',
-          'dev',
-          '--local',
-          '--port',
-          '0',
-          '--inspector-port',
-          '0',
-          '--persist-to',
-          dir,
-          '--env-file',
-          vars,
-        ],
-        {
-          env: { ...env, WRANGLER_HIDE_BANNER: 'true', WRANGLER_SEND_METRICS: 'false' },
-          stdio: ['ignore', 'pipe', 'inherit'],
-        },
+      writeFileSync(
+        join(dir, '.dev.vars'),
+        `LAB_ADMIN='${existsSync(file) ? readFileSync(file, 'utf8') : ''}'`,
       )
-      let log = ''
-      for await (const chunk of server.stdout.iterator({ destroyOnReturn: false })) {
-        log += chunk
-        const ready = log.match(/Ready on (http:\/\/[^:\s]+:\d+)/)
-        if (ready) {
-          base = ready[1]
-          server.stdout.resume()
-          return
-        }
-      }
-      throw Error('Wrangler failed to start')
+      preview = await createPreview({
+        root,
+        base: '/',
+        server: new URL('.cloudflare/output/', root),
+        host: '127.0.0.1',
+        port: 0,
+        logger: { info() {}, error: console.error },
+      })
+      base = `http://127.0.0.1:${preview.server.address().port}`
+      return
     }
     server = spawn(process.execPath, ['server.js'], { env, stdio: ['ignore', 'pipe', 'inherit'] })
     const [line] = await once(server.stdout, 'data')
     base = `http://127.0.0.1:${line.toString().match(/localhost:(\d+)/)[1]}`
   }
   async function stop() {
+    if (preview) {
+      await preview.stop()
+      preview = undefined
+    }
     if (server && server.exitCode === null && !server.killed) {
       server.kill()
       await once(server, 'exit')
@@ -197,7 +203,7 @@ test('admin authentication, draft isolation, publishing, persistence, logout', a
   assert.equal((await post('import', { ...backup, published: {} }, cookie)).status, 400)
   assert.equal((await post('import', backup, cookie)).status, 200)
   assert.equal((await post('import', { ...backup, revision: 1 }, cookie)).status, 409)
-  if (process.env.TEST_CLOUDFLARE === '1') {
+  if (cloudflare) {
     await stop()
     await start()
   }

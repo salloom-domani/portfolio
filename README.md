@@ -89,7 +89,7 @@ Choose **Place object** or **Apply changes**, then **Save draft**. With **Save a
 
 ## Deploy to Cloudflare Workers
 
-Use **Workers**, not a static Pages upload. The Worker renders Astro pages and protects Studio. A single SQLite-backed Durable Object (`LAB`, class `Lab`) holds the draft, published room, revision, eight-hour sessions and login rate limits. Wrangler provisions it using the migration in `wrangler.jsonc`; no D1 database, R2 bucket or separate KV namespace is needed. The static assets directory contains only the visitor engine, public styles, fonts and artwork. The React bundle and Studio styles stay inside the Worker.
+Use **Workers**, not a static Pages upload. The project pins `cf` and `@astrojs/cloudflare` v15. Use the npm scripts or `npx cf` from the project root, not a global CLI. The Worker renders Astro pages and protects Studio. The `Lab` SQLite Durable Object in `cloudflare.config.ts` holds the draft, published room, revision, eight-hour sessions and login rate limits. The Worker calls its own class through `ctx.exports.Lab`, so no D1 database, R2 bucket, separate KV namespace or cross-Worker binding is needed. The static assets directory contains only the visitor engine, public styles, fonts and artwork. The React bundle and Studio styles stay inside the Worker.
 
 ### Check locally
 
@@ -97,33 +97,41 @@ Use Node.js 24 and run `npm ci` on a fresh checkout. The following commands do n
 
 ```sh
 npm test                   # original Node server and engine tests
-npm run test:cloudflare    # local Wrangler, temporary credentials and SQLite data
-npm run deploy:check       # build and dry-run the actual upload
+npm run test:cloudflare    # local workerd, temporary credentials and SQLite data
+npm run deploy:check       # build and validate with cf deploy --prebuilt --dry-run
 npm run preview:cloudflare # local Worker at http://localhost:8787
 ```
 
-Preview data lives under `.wrangler/`, independently of Node's `.data/` and production. Login is disabled unless `LAB_ADMIN` is configured. To preview with the existing owner, create an ignored `.dev.vars` once from the project root (Bash, refuses to overwrite an existing file):
+The preview uses `.cloudflare/state/`, separate from Node's `.data/`, the previous `.wrangler/` preview and production. Login is disabled unless `LAB_ADMIN` is configured. If Astro starts in the background, stop it with `npx astro preview stop`.
+
+To preview with the existing owner, create an ignored `.dev.vars` once from the project root. This Bash command requires an existing `.data/admin.json` and refuses to overwrite `.dev.vars`:
 
 ```sh
-(umask 077; set -C; printf "LAB_ADMIN='%s'\n" "$(<.data/admin.json)" > .dev.vars)
+(umask 077; set -C; test -s .data/admin.json && printf "LAB_ADMIN='%s'\n" "$(<.data/admin.json)" > .dev.vars)
 ```
 
 ### First deployment
 
-1. Check the Worker name in `wrangler.jsonc` (`jev-lab-studio`). Keep it stable after deploying so future builds use the same storage. If you already have `.data/admin.json`, **skip setup**. On a new installation only, run `npm run setup` and save the generated password.
-2. From the project root, authenticate to the intended Cloudflare account, deploy the Worker, and set its encrypted secret from the existing password verifier:
+1. If `.data/admin.json` exists, **skip setup**. Only on a new installation, run `npm run setup` and save the generated password. Create `.dev.vars` as shown above. The file should contain **only** `LAB_ADMIN`, not your password, API tokens, room data or other variables. `--secrets-file` uploads every key in the file. If you already have other local variables, use a separate ignored `.secrets` file containing only the `LAB_ADMIN` line instead.
+2. Sign in to the intended Cloudflare account. `cf` uses its own authentication, even if you've used Wrangler before. The first deployment supplies the owner verifier as an encrypted secret alongside the Worker:
 
    ```sh
-   npx wrangler login
-   npm run deploy
-   npx wrangler secret put LAB_ADMIN < .data/admin.json
+   npx cf auth login
+   npm run deploy:check -- --secrets-file .dev.vars  # dry run, no upload
+   npm run deploy -- --secrets-file .dev.vars
    ```
 
-   Until the secret is set, the default lab is public and Studio sign-in is disabled. Never paste the password or verifier into `wrangler.jsonc`, a build variable, a commit, or the public asset directory. Repeat the secret command after rotating the local password. Changing it invalidates existing Studio sessions.
+   Never put the verifier in `cloudflare.config.ts`, a build variable, a commit or the public asset directory. The default lab is public until you import or publish your room.
 3. Open the printed HTTPS URL at `/admin` and sign in. **Before saving or publishing**, open **Room settings → Import room.json**, choose your local `.data/room.json` (not `admin.json`) and confirm. The saved published snapshot goes live immediately; the separate draft and templates stay private. The import is atomic and only available at revision zero. Skip this step if you want to start with the stock lab.
 4. Check `/` in a signed-out window. Later, run `npm run deploy` for code changes. Room edits are made in the hosted Studio and persist across deployments; local edits do not automatically sync. Keep independent backups of the original files.
 
-For **Workers Builds** connected to Git, use `npm run build:cloudflare` as the build command and `npx wrangler deploy` as the deploy command. Configure `LAB_ADMIN` as a Worker secret, not a build-time secret. For a custom domain, use Workers → Settings → Domains & Routes. The Worker checks POSTs against the request origin by default. To pin one HTTPS origin, set `vars.ORIGIN` in `wrangler.jsonc` to that exact origin without a trailing slash. Do not cache `/admin*` or `/api/*` with custom cache rules. Always build with the Cloudflare script before invoking Wrangler; it generates the deployment configuration in `dist/cloudflare/server/`.
+### Existing Workers and Git deployments
+
+If you previously deployed with Wrangler, keep the same account, Worker name (`jev-lab-studio`), class (`Lab`), SQLite storage and object name (`portfolio`). Run `npx cf auth login` and `npm run deploy`. Do not re-import an existing room or replace an existing `LAB_ADMIN` secret. To intentionally rotate the secret after changing the local password, refresh your local `.dev.vars` and run `npx cf workers secrets update LAB_ADMIN --worker jev-lab-studio --type secret_text < .data/admin.json`. Changing it invalidates existing Studio sessions.
+
+For **Workers Builds** connected to Git, use `npm run build:cloudflare` as the build command and `npx cf deploy --prebuilt` as the deploy command. Configure `LAB_ADMIN` as a Worker secret. The Cloudflare build generates `.cloudflare/output/v1/` and checks the public asset allowlist. Use `--prebuilt` to deploy that exact output; the default `npm run build` targets Node, not Cloudflare. Do not upload `dist/` as a static site.
+
+For a custom domain, use Workers → Settings → Domains & Routes. POSTs must match the request origin by default. To pin one HTTPS origin, add `ORIGIN: bindings.text('https://your-domain.example')` alongside `LAB_ADMIN` in `worker.env` in `cloudflare.config.ts` and redeploy. Do not cache `/admin*` or `/api/*` with custom cache rules.
 
 ## Self-hosting with Node
 

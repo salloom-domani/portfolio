@@ -27,14 +27,11 @@ export const workerAssets = {
       )
     },
     'astro:build:done'() {
-      // The Vite adapter writes a preview-only copy. Wrangler dev already
-      // reads the root file, so keep local credentials out of build artifacts.
-      rmSync(outDir + '/server/.dev.vars', { force: true })
-      const files = readdirSync(outDir + '/client', { recursive: true }).map((name) =>
-        name.replaceAll('\\', '/'),
-      )
+      // cf deploy --prebuilt reads the Build Output, not Astro's intermediate dist/.
+      const dir = '.cloudflare/output/v1/workers/default/assets'
+      const files = readdirSync(dir, { recursive: true }).map((name) => name.replaceAll('\\', '/'))
       for (const path of files) {
-        if (!assets.has('/' + path) && !['fonts', '_headers', '.assetsignore'].includes(path))
+        if (!assets.has('/' + path) && !['fonts', '_headers'].includes(path))
           throw Error(`Unexpected public Cloudflare asset: ${path}`)
       }
       for (const path of assets.keys()) {
