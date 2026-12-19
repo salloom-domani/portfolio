@@ -1,0 +1,31 @@
+{
+  "name": "jev-lab-studio",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "setup": "node setup.js",
+    "build": "astro build && tsc -p tsconfig.engine.json && vite build --config vite.studio.config.ts",
+    "start": "npm run build && node server.js",
+    "dev": "npm run build && node --watch server.js",
+    "check": "tsc --noEmit",
+    "test": "npm run build && npm run check && node --test"
+  },
+  "dependencies": {
+    "@astrojs/node": "^11.2.0",
+    "astro": "^7.5.1",
+    "immer": "^11.2.14",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.2.3",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.3"
+  }
+}

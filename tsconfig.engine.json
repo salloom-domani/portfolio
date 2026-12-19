@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rewriteRelativeImportExtensions": true,
+    "rootDir": "public",
+    "outDir": "dist/engine",
+    "target": "ES2022",
+    "types": []
+  },
+  "include": ["public/*.ts"]
+}

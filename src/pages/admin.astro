@@ -1,0 +1,33 @@
+---
+import SignIn from '../components/SignIn.astro'
+import Studio from '../components/Studio.astro'
+const signedIn = Astro.locals.authorized === true
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{signedIn ? 'Lab Studio · Room editor' : 'Sign in · Lab Studio'}</title>
+    <link rel="stylesheet" href="/room.css" />
+    {
+      signedIn ? (
+        <>
+          <link rel="stylesheet" href="/admin/editor.css" />
+          <link rel="stylesheet" href="/admin/creator.css" />
+          <script is:inline type="module" src="/admin/editor.js" />
+        </>
+      ) : (
+        <>
+          <link rel="stylesheet" href="/login.css" />
+          <script is:inline type="module" src="/login.js" />
+        </>
+      )
+    }
+  </head>
+  <body>
+    {signedIn ? <Studio /> : <SignIn />}
+  </body>
+</html>

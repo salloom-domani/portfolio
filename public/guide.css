@@ -1,0 +1,439 @@
+/* The guide's position and depth always belong to the route. All motion
+   below takes place inside that box, in Jev's 64 × 80 drawing space. */
+.visit [data-id='jev'] {
+  animation: j-blink 4.7s steps(1) infinite;
+}
+.visit [data-id='jev']::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 89% 19% -4%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #060e2366 10%, #060e2338 43%, transparent 70%);
+}
+@keyframes j-blink {
+  0%,
+  92%,
+  96%,
+  100% {
+    --eyeO: 1;
+    --eyeS: 0;
+  }
+  93% {
+    --eyeO: 0;
+    --eyeS: 1;
+  }
+}
+.j-body {
+  transform-origin: 32px 50px;
+}
+.visit form .avatar {
+  align-self: center;
+}
+.visit form:has(input:not(:placeholder-shown)) .j-face {
+  translate: 3px 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .visit .avatar * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+/* A personal drawing has no stock joints: bank its own silhouette instead. */
+.customGuide.traveling .art > svg {
+  transform-origin: 50% 80%;
+}
+.customGuide:is([data-direction='e'], [data-direction='w']) .art > svg {
+  rotate: calc(12deg * var(--facing));
+}
+.customGuide:is([data-direction='ne'], [data-direction='nw']) .art > svg {
+  rotate: calc(8deg * var(--facing));
+  scale: 0.93 0.9;
+}
+.customGuide:is([data-direction='se'], [data-direction='sw']) .art > svg {
+  rotate: calc(6deg * var(--facing));
+  scale: 1.04 1;
+}
+.customGuide[data-direction='n'] .art > svg {
+  scale: 1 0.92;
+}
+.customGuide:is([data-pose='listen'], [data-pose='think'], [data-pose='wave']) .art > svg {
+  animation: j-tilt 1.6s ease-in-out;
+}
+.j-body {
+  transition: transform 90ms ease-out;
+}
+.j-head {
+  transform-origin: 32px 40px;
+  animation: j-breathe 2.7s ease-in-out infinite;
+}
+.j-signal {
+  animation: j-ping 1.8s ease-out infinite;
+  transform-origin: 32px 3px;
+}
+.j-arm {
+  transform-origin: 17px 46px;
+  animation: j-rest 2.7s ease-in-out infinite;
+}
+.j-face {
+  translate: var(--look-x, 0) var(--look-y, 0);
+  transition: translate 0.12s;
+}
+.j-display {
+  transform-origin: 32px 27px;
+}
+.j-core {
+  transform-origin: 32px 52px;
+  animation: j-pulse 1.8s ease-in-out infinite;
+}
+.j-jet,
+.j-exhaust {
+  transform-origin: 32px 70px;
+}
+.j-rear,
+.j-profile,
+.j-ear,
+.j-pack,
+.j-exhaust,
+.j-beam {
+  display: none;
+}
+@keyframes j-breathe {
+  50% {
+    translate: 0 -1.6px;
+    rotate: 2deg;
+  }
+}
+@keyframes j-rest {
+  50% {
+    rotate: 8deg;
+  }
+}
+@keyframes j-pulse {
+  50% {
+    scale: 0.88;
+    opacity: 0.83;
+  }
+}
+@keyframes j-ping {
+  0% {
+    scale: 0.52;
+    opacity: 0.8;
+  }
+  75%,
+  100% {
+    scale: 1.75;
+    opacity: 0;
+  }
+}
+
+/* Front, three-quarter, profile, rear-quarter and back. The west views
+   mirror the whole rig, including the bank and trailing arm. */
+.visit .traveling .art {
+  animation: j-glide 0.48s ease-in-out infinite;
+}
+.traveling .j-arm {
+  animation: j-flight-arm 0.48s ease-in-out infinite alternate;
+}
+.traveling .j-right .j-arm {
+  animation-delay: -0.48s;
+}
+.traveling .j-head {
+  animation: j-nod 0.48s ease-in-out infinite;
+}
+.traveling .j-signal {
+  animation-duration: 0.42s;
+}
+.traveling .j-exhaust {
+  display: inline;
+  animation: j-burn 0.17s ease-in-out infinite alternate;
+}
+.traveling .j-jet {
+  --legA: 0;
+  --legB: 1;
+}
+.traveling .j-body {
+  transform: rotate(12deg);
+}
+.traveling .j-right {
+  opacity: 0.78;
+}
+.traveling:is([data-direction='n'], [data-direction='s']) .j-body {
+  transform: none;
+}
+.traveling:is([data-direction='n'], [data-direction='s']) .j-right {
+  opacity: 1;
+}
+.traveling[data-direction='s'] .j-display {
+  transform: translateY(2px);
+}
+.traveling:is([data-direction='se'], [data-direction='sw']) .j-display {
+  transform: translate(6px, 1px) scaleX(0.82);
+}
+.traveling:is([data-direction='se'], [data-direction='sw'], [data-direction='e'], [data-direction='w'])
+  .j-core {
+  translate: 6px 0;
+  transform: scaleX(0.78);
+}
+.traveling:is([data-direction='e'], [data-direction='w']) .j-core {
+  translate: 11px 0;
+  transform: scaleX(0.48);
+}
+.traveling:is([data-direction='e'], [data-direction='w'], [data-direction^='n']) .j-display {
+  display: none;
+}
+.traveling:is([data-direction='e'], [data-direction='w']) :is(.j-profile, .j-ear) {
+  display: inline;
+}
+.traveling[data-direction^='n'] .j-core {
+  display: none;
+}
+.traveling[data-direction^='n'] :is(.j-pack, .j-rear) {
+  display: inline;
+}
+.traveling:is([data-direction='ne'], [data-direction='nw']) .j-rear {
+  transform: translateX(-4px) scaleX(0.93);
+  transform-origin: 32px 27px;
+}
+.traveling:is([data-direction='ne'], [data-direction='nw']) .j-pack {
+  translate: -5px 0;
+}
+.traveling:is([data-direction='ne'], [data-direction='nw']) .j-ear {
+  display: inline;
+  translate: 23px -1px;
+}
+.traveling:not([data-direction='n'], [data-direction='s']) .j-right {
+  translate: -9px 0;
+}
+.traveling:not([data-direction='n'], [data-direction='s']) .j-left {
+  translate: 4px 0;
+}
+.traveling:not([data-direction='n'], [data-direction='s']) .j-exhaust {
+  rotate: 32deg;
+}
+@keyframes j-glide {
+  0%,
+  100% {
+    translate: 0 -2px;
+  }
+  50% {
+    translate: 0 -6px;
+  }
+}
+@keyframes j-flight-arm {
+  from {
+    rotate: 9deg;
+  }
+  to {
+    rotate: 32deg;
+  }
+}
+@keyframes j-burn {
+  from {
+    scale: 1 0.59;
+    opacity: 0.65;
+  }
+  to {
+    scale: 1 1;
+    opacity: 1;
+  }
+}
+@keyframes j-nod {
+  50% {
+    translate: 0 1px;
+    rotate: -3deg;
+  }
+}
+
+/* Reactions and station gestures. */
+[data-pose='listen'] .j-head,
+[data-pose='think'] .j-head {
+  animation: j-tilt 1.6s ease-in-out infinite;
+}
+[data-pose='listen'] .j-signal {
+  animation-duration: 0.6s;
+}
+[data-pose='think'] .j-face {
+  translate: 3px -2px;
+}
+[data-pose='think'] .j-right .j-arm {
+  animation: j-consider 1.8s both;
+}
+[data-pose='wave'] .j-right .j-arm {
+  animation: j-wave 1.7s ease-in-out both;
+}
+[data-pose='wave'] .j-head {
+  animation: j-tilt 1.7s ease-in-out both;
+}
+[data-pose='present'] .j-right .j-arm {
+  animation: j-point 2.1s both;
+}
+[data-pose='present'] .j-face {
+  translate: 3px -1px;
+}
+[data-pose='present'] .j-head {
+  animation: j-nod 0.7s ease-in-out 3;
+}
+[data-pose='scan'] .j-beam {
+  display: inline;
+  transform-origin: 32px 27px;
+  animation: j-scan 2.1s both;
+}
+[data-pose='scan'] .j-head {
+  animation: j-search 2.1s both;
+}
+[data-pose='cheer'] .j-arm {
+  animation: j-cheer 1.5s ease-in-out both;
+}
+[data-pose='cheer'] .art,
+[data-pose='dance'] .art {
+  --eyeO: 0;
+  --eyeS: 1;
+}
+.visit [data-pose='cheer'] .art {
+  animation: j-hop 0.75s ease-in-out 2;
+}
+[data-pose='dance'] .j-arm {
+  animation: j-dance-arm 0.31s ease-in-out 10 alternate;
+}
+[data-pose='dance'] .j-left .j-arm {
+  animation-direction: alternate-reverse;
+}
+.visit [data-pose='dance'] .art {
+  animation: j-dance 0.62s ease-in-out 5;
+}
+.visit [data-pose='spin'] .art {
+  animation: j-spin 1.1s cubic-bezier(0.45, 0, 0.24, 1);
+}
+[data-pose='spin'] .j-arm {
+  animation: j-cheer 1.1s both;
+}
+.visit [data-pose='dock'] .art {
+  animation: j-dock 1.05s both;
+}
+[data-pose='dock'] .j-core {
+  animation: j-charge 1.05s both;
+}
+.visit .world:has([data-pose='dock']) [data-art='charging-dock'] .art::before {
+  animation: j-charge 1.05s both;
+}
+@keyframes j-wave {
+  15%,
+  45%,
+  75% {
+    rotate: 105deg;
+  }
+  30%,
+  60% {
+    rotate: 65deg;
+  }
+}
+@keyframes j-point {
+  16%,
+  72% {
+    rotate: 67deg;
+  }
+  30% {
+    rotate: 78deg;
+  }
+}
+@keyframes j-tilt {
+  20%,
+  70% {
+    rotate: -10deg;
+    translate: -1px -2px;
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+@keyframes j-consider {
+  18%,
+  80% {
+    rotate: -45deg;
+  }
+}
+@keyframes j-scan {
+  0%,
+  100% {
+    opacity: 0;
+    scale: 0.35 1;
+  }
+  25%,
+  75% {
+    opacity: 0.28;
+    scale: 1 1;
+  }
+  50% {
+    opacity: 0.14;
+  }
+}
+@keyframes j-search {
+  25% {
+    rotate: 15deg;
+  }
+  70% {
+    rotate: -15deg;
+  }
+}
+@keyframes j-cheer {
+  18%,
+  76% {
+    rotate: 104deg;
+  }
+  50% {
+    rotate: 77deg;
+  }
+}
+@keyframes j-hop {
+  50% {
+    translate: 0 -10%;
+  }
+}
+@keyframes j-dance-arm {
+  from {
+    rotate: 4deg;
+  }
+  to {
+    rotate: 93deg;
+  }
+}
+@keyframes j-dance {
+  25% {
+    translate: -12% -10%;
+    rotate: -15deg;
+  }
+  75% {
+    translate: 12% -10%;
+    rotate: 15deg;
+  }
+}
+@keyframes j-spin {
+  40% {
+    translate: 0 -18%;
+  }
+  85% {
+    rotate: 368deg;
+  }
+  100% {
+    rotate: 360deg;
+  }
+}
+@keyframes j-dock {
+  0% {
+    translate: 0 -8%;
+  }
+  28% {
+    translate: 0 4%;
+    scale: 1.05 0.94;
+  }
+  62% {
+    translate: 0 -3%;
+  }
+}
+@keyframes j-charge {
+  40% {
+    scale: 1.55;
+    filter: brightness(1.7);
+  }
+}

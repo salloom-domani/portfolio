@@ -1,0 +1,477 @@
+#creator {
+  background: var(--panel);
+  color: inherit;
+  border: 1px solid #424250;
+  box-shadow: 0 40px 160px #000b;
+  border-radius: 16px;
+  padding: 0;
+  width: min(1440px, 96vw);
+  max-width: 96vw;
+  height: min(960px, 94dvh);
+  max-height: 94dvh;
+  overflow: auto;
+  --eyeO: 1;
+  --eyeS: 0;
+  --legA: 1;
+  --legB: 0;
+  --lights: 1;
+  --dockGlow: 1;
+}
+.footprintEditor {
+  min-width: 0;
+  display: grid;
+  gap: 7px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.footprintTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 11px var(--mono);
+  color: var(--dim);
+}
+.footprintScroll {
+  overflow: auto;
+  max-height: 125px;
+  border-radius: 7px;
+  background: #14151d;
+  border: 1px solid var(--line);
+  padding: 9px;
+}
+.footprintMap {
+  display: grid;
+  gap: 2px;
+  margin: auto;
+}
+#editor .footprintEditor button,
+.maker .footprintEditor button {
+  min-width: 0;
+  border-radius: 3px;
+  padding: 0;
+  height: auto;
+  color: var(--lav);
+  font-size: 11px;
+}
+#editor .footprintMap button,
+.maker .footprintMap button {
+  aspect-ratio: 1;
+  border: 1px solid #525366;
+  background: #282935;
+  opacity: 1;
+}
+#editor .footprintMap button[aria-pressed='true'],
+.maker .footprintMap button[aria-pressed='true'] {
+  background: #8876c3;
+  border-color: var(--lav);
+}
+#editor .footprintMap button:enabled:hover,
+.maker .footprintMap button:enabled:hover {
+  border-color: white;
+  background: #635599;
+}
+.footprintEditor small,
+.maker .footprintEditor small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+#creator::backdrop {
+  background: #070710bf;
+  backdrop-filter: blur(7px);
+}
+.maker {
+  display: grid;
+  grid-template-columns: clamp(210px, 17vw, 270px) 1fr clamp(236px, 20vw, 306px);
+  grid-template-rows: 60px minmax(0, 1fr) 58px;
+  height: 100%;
+  min-height: 560px;
+  min-width: 825px;
+}
+.maker header,
+.maker footer,
+.maker .makerActions,
+.maker .partOrder,
+.maker .tools,
+.maker .drawingFoot,
+.maker .partRow,
+.maker .colorRow,
+.maker label.inline,
+.maker .saveTemplate,
+.maker .drawingFoot label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.maker header,
+.maker footer {
+  grid-column: 1/-1;
+  padding: 0 18px;
+}
+.maker header {
+  border-bottom: 1px solid var(--line);
+}
+.maker footer {
+  border-top: 1px solid var(--line);
+}
+.makerMode,
+.makerMessage,
+.maker small,
+.maker p {
+  font-size: 12px;
+  color: var(--dim);
+  line-height: 1.55;
+}
+.makerMessage.error {
+  color: #ff9dad;
+}
+.maker button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  min-width: 30px;
+  padding: 0 7px;
+  font-size: 12px;
+  font-weight: 550;
+  border-radius: 7px;
+  color: var(--dim);
+  flex-shrink: 0;
+}
+.maker button:not(:disabled):hover {
+  background: #ffffff0e;
+  color: white;
+}
+.maker .outline,
+.maker .apply {
+  border: 1px solid #393a46;
+  padding: 0 12px;
+  color: #e3e3ed;
+}
+.maker .apply,
+.maker .apply:not(:disabled):hover {
+  background: var(--lav);
+  color: #171727;
+  font-weight: 650;
+}
+.maker .saveTemplate {
+  margin-right: 15px;
+  white-space: nowrap;
+}
+.maker .partsPanel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+  overflow: auto;
+}
+.maker .makerFields,
+.maker .shapeFields {
+  padding: 15px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.maker .shapeFields > *,
+.maker .makerFields > * {
+  grid-column: span 6;
+}
+.maker .shapeFields > .half,
+.maker .makerFields > .half {
+  grid-column: span 3;
+}
+.maker .shapeFields > .third {
+  grid-column: span 2;
+}
+.maker label {
+  display: grid;
+  gap: 6px;
+  color: var(--dim);
+  font-size: 12px;
+  min-width: 0;
+}
+.maker input:not([type='checkbox'], [type='color']),
+.maker select,
+.maker textarea {
+  width: 100%;
+  min-width: 0;
+  background: var(--input);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 0 8px;
+  height: 32px;
+  font-size: 12px;
+  color: #e3e3ed;
+  outline-color: var(--lav);
+}
+.maker textarea {
+  height: 92px;
+  resize: vertical;
+  line-height: 1.5;
+  padding: 6px;
+}
+.maker input[type='number'],
+.maker .colorRow input:last-child,
+.maker textarea {
+  font-family: var(--mono);
+}
+.maker input[type='checkbox'] {
+  margin: 0;
+  width: 15px;
+  height: 15px;
+  accent-color: var(--lav);
+}
+.maker .partCount {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font: 11px var(--mono);
+  letter-spacing: 0.08em;
+  padding: 16px 15px 10px;
+}
+.maker .partCount button {
+  font:
+    11px Inter,
+    sans-serif;
+  color: var(--lav);
+  height: 18px;
+}
+.maker .partList {
+  overflow: auto;
+  flex: 1;
+  min-height: 104px;
+  padding: 0 8px;
+}
+.maker .partRow {
+  gap: 0;
+  border-radius: 7px;
+  padding: 1px 3px;
+  margin-bottom: 2px;
+}
+.maker .partRow.active {
+  background: var(--selected);
+}
+.maker .partRow.active .pick {
+  color: var(--lav);
+}
+.maker .partRow .pick {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  color: #dfdfed;
+}
+.maker .partRow .pick span {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.maker .partRow .icon {
+  width: 14px;
+  height: 14px;
+}
+.maker .partOrder {
+  padding: 6px 12px;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+}
+.maker .drawingArea {
+  display: grid;
+  grid-template-rows: 50px minmax(0, 1fr) 46px;
+  min-width: 0;
+  min-height: 0;
+}
+.maker .tools {
+  justify-content: center;
+  border-bottom: 1px solid var(--line);
+  gap: 10px;
+}
+.maker .tools button {
+  background: #282936;
+  color: #dddcf2;
+  width: 35px;
+}
+.maker .tools button.pasteSvg {
+  width: auto;
+  padding: 0 10px;
+  white-space: nowrap;
+  color: var(--lav);
+  border: 1px solid #51496e;
+  background: #302c49;
+}
+.maker .pasteDialog {
+  padding: 22px;
+  width: min(510px, 90vw);
+  border: 1px solid #44435b;
+  color: #e3e3ed;
+  background: var(--panel);
+  border-radius: 14px;
+  box-shadow: 0 16px 70px #0007;
+}
+.maker .pasteDialog::backdrop {
+  background: #050611b0;
+}
+.maker .pasteDialog textarea {
+  height: 220px;
+  padding: 12px;
+  white-space: pre;
+  display: block;
+}
+.maker .pasteDialog small {
+  display: block;
+  color: #ff9dad;
+  margin: 10px 0;
+}
+.maker .pasteDialog > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.maker .shapeSelection.multiOutline > * {
+  stroke-width: 1px;
+  stroke-dasharray: 4 3;
+  opacity: 0.8;
+}
+.maker .tools .icon {
+  width: 18px;
+  height: 18px;
+}
+.maker .drawingSpace {
+  overflow: clip;
+  position: relative;
+  background: #111218;
+  touch-action: none;
+  user-select: none;
+}
+.maker .drawingBoard {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  background-color: #20212c;
+  background-image:
+    linear-gradient(#bebbf51a 1px, transparent 1px), linear-gradient(90deg, #bebbf51a 1px, transparent 1px);
+  outline: 1px solid #555569;
+  box-shadow: 0 12px 50px #0003;
+}
+.maker .drawingBoard > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.maker [data-part] {
+  cursor: move;
+}
+.maker .shapeSelection > * {
+  vector-effect: non-scaling-stroke;
+  stroke: var(--lav);
+  stroke-width: 1.5px;
+}
+.maker .shapeSelection [data-corner] {
+  fill: white;
+  stroke: #9b88fe;
+  cursor: grab;
+}
+.maker .shapeSelection [data-point] {
+  fill: #8aecdc;
+  stroke: #154a5b;
+  cursor: crosshair;
+}
+.maker .shapeSelection [data-point].active {
+  fill: #ffb481;
+}
+.makerEmpty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 7px;
+  pointer-events: none;
+  color: #d9d4f8;
+}
+.makerEmpty .icon {
+  width: 34px;
+  height: 34px;
+  margin-bottom: 6px;
+  color: var(--lav);
+}
+.maker .drawingFoot {
+  padding: 0 12px;
+  border-top: 1px solid var(--line);
+}
+.maker .drawingFoot button.active {
+  color: var(--lav);
+  background: #302c49;
+}
+.maker .drawingFoot select {
+  width: 74px;
+  height: 28px;
+}
+.maker .shapePanel {
+  overflow: auto;
+  border-left: 1px solid var(--line);
+}
+.maker h3 {
+  margin: 0 0 3px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.maker .colorRow {
+  color: var(--dim);
+  font-size: 12px;
+}
+.maker .colorRow span {
+  flex: 1;
+}
+.maker .colorRow input:last-child {
+  width: 85px;
+  font-size: 11px;
+}
+.maker .paintChips {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 7px;
+}
+.maker .paintChips button {
+  height: 23px;
+  min-width: 0;
+  outline: 1px solid #ffffff26;
+  border-radius: 5px;
+}
+.maker .paintChips button:hover {
+  outline: 2px solid white;
+}
+@media (max-width: 1050px) {
+  .makerMessage {
+    font-size: 11px;
+  }
+  .maker .makerFields,
+  .maker .shapeFields {
+    padding: 11px;
+  }
+  .maker .tools {
+    gap: 4px;
+  }
+  .maker .tools button {
+    min-width: 26px;
+    width: 28px;
+  }
+  .maker .tools button.pasteSvg {
+    padding: 0 6px;
+  }
+  .maker .partsPanel {
+    font-size: 11px;
+  }
+  .maker .drawingFoot {
+    gap: 2px;
+    padding: 0 4px;
+  }
+  .maker .drawingFoot .sep {
+    margin: 0 4px;
+  }
+  .maker .drawingFoot select {
+    width: 60px;
+  }
+}

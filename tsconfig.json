@@ -1,0 +1,12 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "allowJs": false,
+    "allowImportingTsExtensions": true,
+    "checkJs": false,
+    "jsx": "react-jsx",
+    "types": ["node"]
+  },
+  "include": ["public/*.ts", "src/**/*", "vite.studio.config.ts", ".astro/types.d.ts"],
+  "exclude": ["dist"]
+}

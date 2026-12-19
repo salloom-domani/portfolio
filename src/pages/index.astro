@@ -1,0 +1,33 @@
+---
+const room = Astro.locals.published
+if (!room) return new Response('Published room unavailable', { status: 503 })
+const stations = room.objects.filter((o) => o.info && ['visit', 'info'].includes(o.action))
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{room.title} · {room.subtitle}</title>
+    <meta name="description" content={room.greeting} />
+    <link rel="stylesheet" href="/room.css" />
+    <script is:inline type="module" src="/visitor.js"></script>
+  </head>
+  <body>
+    <main id="lab">
+      <article class="portfolio">
+        <h1>{room.title} · {room.subtitle}</h1>
+        <p>{room.greeting}</p>
+        {
+          stations.map((station) => (
+            <section>
+              <h2>{station.label || station.name}</h2>
+              <p>{station.info}</p>
+            </section>
+          ))
+        }
+      </article>
+    </main>
+  </body>
+</html>
