@@ -7,7 +7,13 @@
   },
   "scripts": {
     "setup": "node setup.js",
-    "build": "astro build && tsc -p tsconfig.engine.json && vite build --config vite.studio.config.ts",
+    "build": "astro build && npm run build:client",
+    "build:client": "tsc -p tsconfig.engine.json && vite build --config vite.studio.config.ts",
+    "build:cloudflare": "npm run build:client && astro build --config astro.cloudflare.config.mjs",
+    "preview:cloudflare": "npm run build:cloudflare && wrangler dev --local",
+    "test:cloudflare": "npm run build:cloudflare && TEST_CLOUDFLARE=1 node --test --test-timeout=45000 test/studio.test.js",
+    "deploy:check": "npm run build:cloudflare && wrangler deploy --dry-run",
+    "deploy": "npm run build:cloudflare && wrangler deploy",
     "start": "npm run build && node server.js",
     "dev": "npm run build && node --watch server.js",
     "check": "tsc --noEmit",
@@ -22,10 +28,12 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@astrojs/cloudflare": "14.4.11",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.2.3",
     "typescript": "^6.0.3",
-    "vite": "^8.4.3"
+    "vite": "^8.4.3",
+    "wrangler": "4.175.0"
   }
 }

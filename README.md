@@ -87,7 +87,45 @@ Choose **Place object** or **Apply changes**, then **Save draft**. With **Save a
 | Ctrl/⌘ Z / Ctrl/⌘ Shift Z | Undo / redo |
 | Ctrl/⌘ S | Save draft, or apply the open shape edit |
 
-## Hosting
+## Deploy to Cloudflare Workers
+
+Use **Workers**, not a static Pages upload. The Worker renders Astro pages and protects Studio. A single SQLite-backed Durable Object (`LAB`, class `Lab`) holds the draft, published room, revision, eight-hour sessions and login rate limits. Wrangler provisions it using the migration in `wrangler.jsonc`; no D1 database, R2 bucket or separate KV namespace is needed. The static assets directory contains only the visitor engine, public styles, fonts and artwork. The React bundle and Studio styles stay inside the Worker.
+
+### Check locally
+
+Use Node.js 24 and run `npm ci` on a fresh checkout. The following commands do not deploy:
+
+```sh
+npm test                   # original Node server and engine tests
+npm run test:cloudflare    # local Wrangler, temporary credentials and SQLite data
+npm run deploy:check       # build and dry-run the actual upload
+npm run preview:cloudflare # local Worker at http://localhost:8787
+```
+
+Preview data lives under `.wrangler/`, independently of Node's `.data/` and production. Login is disabled unless `LAB_ADMIN` is configured. To preview with the existing owner, create an ignored `.dev.vars` once from the project root (Bash, refuses to overwrite an existing file):
+
+```sh
+(umask 077; set -C; printf "LAB_ADMIN='%s'\n" "$(<.data/admin.json)" > .dev.vars)
+```
+
+### First deployment
+
+1. Check the Worker name in `wrangler.jsonc` (`jev-lab-studio`). Keep it stable after deploying so future builds use the same storage. If you already have `.data/admin.json`, **skip setup**. On a new installation only, run `npm run setup` and save the generated password.
+2. From the project root, authenticate to the intended Cloudflare account, deploy the Worker, and set its encrypted secret from the existing password verifier:
+
+   ```sh
+   npx wrangler login
+   npm run deploy
+   npx wrangler secret put LAB_ADMIN < .data/admin.json
+   ```
+
+   Until the secret is set, the default lab is public and Studio sign-in is disabled. Never paste the password or verifier into `wrangler.jsonc`, a build variable, a commit, or the public asset directory. Repeat the secret command after rotating the local password. Changing it invalidates existing Studio sessions.
+3. Open the printed HTTPS URL at `/admin` and sign in. **Before saving or publishing**, open **Room settings → Import room.json**, choose your local `.data/room.json` (not `admin.json`) and confirm. The saved published snapshot goes live immediately; the separate draft and templates stay private. The import is atomic and only available at revision zero. Skip this step if you want to start with the stock lab.
+4. Check `/` in a signed-out window. Later, run `npm run deploy` for code changes. Room edits are made in the hosted Studio and persist across deployments; local edits do not automatically sync. Keep independent backups of the original files.
+
+For **Workers Builds** connected to Git, use `npm run build:cloudflare` as the build command and `npx wrangler deploy` as the deploy command. Configure `LAB_ADMIN` as a Worker secret, not a build-time secret. For a custom domain, use Workers → Settings → Domains & Routes. The Worker checks POSTs against the request origin by default. To pin one HTTPS origin, set `vars.ORIGIN` in `wrangler.jsonc` to that exact origin without a trailing slash. Do not cache `/admin*` or `/api/*` with custom cache rules. Always build with the Cloudflare script before invoking Wrangler; it generates the deployment configuration in `dist/cloudflare/server/`.
+
+## Self-hosting with Node
 
 Run **one Node process** with a persistent writable data directory. Static hosting alone cannot protect the editor or save rooms. The default bind address is `127.0.0.1:3000`. To deploy, put it behind an HTTPS reverse proxy forwarding all paths, including `/admin` and `/api`, and provide the exact public origin. Do not serve the project directory or `.data` directly.
 
@@ -107,5 +145,5 @@ npm start
 - `src/pages/` and `src/components/`: Astro server-rendered public page, sign-in form and authenticated studio shell. The public HTML includes the published station text without JavaScript. Publishing updates both the HTML and the interactive lab without a rebuild.
 - `src/studio/`: private React + TypeScript application. `Editor.tsx` composes the toolbar, layers, library, canvas, inspector and preview. `document.ts` handles room commands and `store.ts` uses Zustand and Immer for undo, redo, revisions and save state. `shapes/` edits a detached copy with independent history until Apply. Both canvases use `viewport.tsx` and `selection.ts`.
 - `vite.studio.config.ts` builds a separate `dist/studio/editor.js`. That bundle and the two stylesheets in `admin/` require a signed-in owner. No editor source modules are served directly.
-- `server.js` and `setup.js`: authentication, persistence and explicit asset lists. Keep `src/`, `admin/` and `dist/` private; never mount them as static directories.
+- `server/application.js` and `server/assets.js`: shared authentication, publication filtering, API routes and public file allowlist. `server.js` uses Node filesystem storage; `cloudflare/worker.js` and `cloudflare/storage.js` use a Durable Object. Keep `src/`, `admin/` and `dist/` private; never mount them as static directories.
 - `npm run check` type-checks TypeScript. `npm test` builds, type-checks and runs Node's tests against temporary storage, not your working room.

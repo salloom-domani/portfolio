@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { once } from 'node:events'
@@ -63,6 +63,42 @@ test('admin authentication, draft isolation, publishing, persistence, logout', a
   const env = { ...process.env, PORT: '0', HOST: '127.0.0.1', ORIGIN: '', DATA_DIR: dir }
   let server, base
   async function start() {
+    if (process.env.TEST_CLOUDFLARE === '1') {
+      const file = join(dir, 'admin.json')
+      const vars = join(dir, 'test.env')
+      writeFileSync(vars, `LAB_ADMIN='${existsSync(file) ? readFileSync(file, 'utf8') : ''}'`)
+      server = spawn(
+        process.execPath,
+        [
+          'node_modules/wrangler/wrangler-dist/cli.js',
+          'dev',
+          '--local',
+          '--port',
+          '0',
+          '--inspector-port',
+          '0',
+          '--persist-to',
+          dir,
+          '--env-file',
+          vars,
+        ],
+        {
+          env: { ...env, WRANGLER_HIDE_BANNER: 'true', WRANGLER_SEND_METRICS: 'false' },
+          stdio: ['ignore', 'pipe', 'inherit'],
+        },
+      )
+      let log = ''
+      for await (const chunk of server.stdout.iterator({ destroyOnReturn: false })) {
+        log += chunk
+        const ready = log.match(/Ready on (http:\/\/[^:\s]+:\d+)/)
+        if (ready) {
+          base = ready[1]
+          server.stdout.resume()
+          return
+        }
+      }
+      throw Error('Wrangler failed to start')
+    }
     server = spawn(process.execPath, ['server.js'], { env, stdio: ['ignore', 'pipe', 'inherit'] })
     const [line] = await once(server.stdout, 'data')
     base = `http://127.0.0.1:${line.toString().match(/localhost:(\d+)/)[1]}`
@@ -122,7 +158,7 @@ test('admin authentication, draft isolation, publishing, persistence, logout', a
   for (const asset of privateFiles) assert.equal((await get('/admin/' + asset)).status, 401)
   assert.equal((await get('/api/draft')).status, 401)
   assert.equal((await get('/.data/admin.json')).status, 404)
-  for (const action of ['draft', 'publish']) assert.equal((await post(action, {})).status, 401)
+  for (const action of ['draft', 'publish', 'import']) assert.equal((await post(action, {})).status, 401)
   assert.equal((await post('login', { password: 'incorrect' })).status, 401)
   const result = await post('login', { password })
   const header = result.headers.get('set-cookie')
@@ -142,7 +178,33 @@ test('admin authentication, draft isolation, publishing, persistence, logout', a
   }
   assert.equal((await get('/admin/creator.js', cookie)).status, 404)
   assert.equal((await get('/src/studio/Editor.tsx', cookie)).status, 404)
+  const backup = { revision: 0, draft: initialRoom(), published: initialRoom() }
+  backup.draft.title = 'Imported private draft'
+  backup.published.title = 'Imported public room'
+  // Cross two storage chunk boundaries, including multi-byte UTF-8 characters.
+  for (let i = 0; i < 3; i++) {
+    backup.draft.objects.push({
+      ...backup.draft.objects.find((o) => o.id === 'jev-poster'),
+      art: 'image',
+      id: `photo-${i}`,
+      hidden: true,
+      colors: {},
+      drawing: null,
+      image: 'data:image/webp;base64,UklGR' + 'a'.repeat(800000),
+      name: 'صورة',
+    })
+  }
+  assert.equal((await post('import', { ...backup, published: {} }, cookie)).status, 400)
+  assert.equal((await post('import', backup, cookie)).status, 200)
+  assert.equal((await post('import', { ...backup, revision: 1 }, cookie)).status, 409)
+  if (process.env.TEST_CLOUDFLARE === '1') {
+    await stop()
+    await start()
+  }
+  assert.equal((await (await get('/api/room')).json()).title, 'Imported public room')
   const initial = await (await get('/api/draft', cookie)).json()
+  assert.deepEqual(initial.room, backup.draft)
+  initial.room.objects.splice(-3)
   const overlapping = structuredClone(initial)
   overlapping.room.objects.push({
     ...overlapping.room.objects.find((o) => o.art === 'charging-dock'),

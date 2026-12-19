@@ -1,4 +1,4 @@
-import { layer, WIDTH, HEIGHT, validate } from '../../public/model.ts'
+import { layer, WIDTH, HEIGHT, upgrade, validate } from '../../public/model.ts'
 import { api, drawDepth } from '../../public/render.ts'
 import { checkLayout, conflict, snapToGrid, vacant } from '../../public/grid.ts'
 import { duplicateItems } from './move.ts'
@@ -36,6 +36,7 @@ export class DocumentSession {
   grid = true
   blocks = false
   preview = false
+  importing = false
   fitVersion = 0
   asset?: Asset
   creator?: CreatorRequest
@@ -53,7 +54,7 @@ export class DocumentSession {
     return this.room.objects.filter((o) => this.selected.includes(o.id))
   }
   get blocked() {
-    return !!(this.creator || this.preview || this.confirmation)
+    return !!(this.creator || this.preview || this.confirmation || this.importing)
   }
   selectable = (o: Layer) => unlocked(o) && (!this.floorFocus || floor(o))
   notify = (text: string, error = true) => {
@@ -264,6 +265,43 @@ export class DocumentSession {
       }
       this.selected = [o.id]
     })
+  }
+  importRoom = async (file: File) => {
+    try {
+      if (file.size > 12 * 1024 * 1024 + 1024) throw Error('This backup is too large.')
+      const data = JSON.parse(await file.text())
+      if (!data?.draft || !data?.published) throw Error('Choose a Lab Studio room.json backup.')
+      const draft = validate(upgrade(data.draft))
+      const published = validate(upgrade(data.published))
+      this.confirm(
+        'Import this room?',
+        `Visitors will immediately see “${published.title} · ${published.subtitle}”. The draft and library stay private. This import can only run once.`,
+        'Import and publish',
+        async () => {
+          if (studio().revision !== 0 || studio().dirty || studio().busy)
+            return this.notify('Import requires a fresh, unedited room.')
+          this.importing = true
+          this.redraw()
+          try {
+            await studio().save(draft, (revision) =>
+              api<{ revision: number }>('import', { revision, draft, published }),
+            )
+            this.room = draft
+            studio().load(draft, studio().revision!)
+            this.selected = []
+            this.fitVersion++
+            this.notify('Room imported. Your draft is ready to edit.', false)
+          } catch (e) {
+            this.notify(message(e))
+          } finally {
+            this.importing = false
+            this.redraw()
+          }
+        },
+      )
+    } catch (e) {
+      this.notify(message(e))
+    }
   }
   persist = async (publish = false) => {
     if (studio().busy) return

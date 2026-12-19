@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { useStore } from 'zustand'
+import { store } from './store'
 import { themes } from '../../public/themes.ts'
 import { catalog } from '../../public/catalog.ts'
 import { actions, extras, HEIGHT, motions, shades, signs, triggers, WIDTH } from '../../public/model.ts'
@@ -311,6 +313,9 @@ function Motion({ doc, o }: Single) {
   )
 }
 function Settings({ doc }: Props) {
+  const backup = useRef<HTMLInputElement>(null)
+  const fresh = useStore(store, (s) => s.revision === 0)
+  const edited = useStore(store, (s) => s.dirty || s.busy)
   const room = doc.room,
     field = fields(room, doc.change),
     defaults = colors(room)
@@ -319,6 +324,25 @@ function Settings({ doc }: Props) {
       <div className="insTitle">
         <strong>Room settings</strong>
       </div>
+      {fresh && (
+        <Group title="Existing lab" icon="stack">
+          <input
+            type="file"
+            hidden
+            ref={backup}
+            accept=".json"
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              if (file) void doc.importRoom(file)
+            }}
+          />
+          <Button className="outlined" disabled={edited} onClick={() => backup.current?.click()}>
+            Import room.json
+          </Button>
+          <p>Bring over a draft and published room before your first save.</p>
+        </Group>
+      )}
       <Group title="Portfolio" icon="room">
         {field('title', 'Title')}
         {field('subtitle', 'Room name', { limit: 80 })}

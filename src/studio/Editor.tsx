@@ -122,7 +122,7 @@ function Editor({ initial }: { initial: Room }) {
   }
   return (
     <>
-      <main id="editor" inert={doc.preview} style={variables(colors(doc.room))}>
+      <main id="editor" inert={doc.preview || doc.importing} style={variables(colors(doc.room))}>
         <nav className="top" id="studioToolbar" aria-label="Studio actions">
           <Toolbar actions={actions} />
         </nav>
